@@ -1,0 +1,284 @@
+python 
+def generador_sumatoria(tipo:string):
+    def termino_basico(i:float):
+        return (i**2 + 3*i)/(i+1)
+
+    def sumatoria_basica(n:float):
+        return sum(map(lambda x:termino_basico(x),[x for x in range(1, n+1)]))
+
+    def termino_ponderado(i:float, p:float):
+        return p*(i**2)
+
+    def sumatoria_ponderada(n:float ,p:float):
+        return sum(map(lambda x:termino_ponderado(x,p),[x for x in range(1, n+1)]))
+
+    def comparar_sumatorias(n:float, p:float):
+        a = sumatoria_basica(n)
+        b = sumatoria_ponderada(n,p)
+        print(f"Sumatoria Basica: {a}")
+        print(f"Sumatoria Ponderada:{b}")
+        comparar = lambda a, b: "Basica" if a > b else ("Ponderada" if a < b else "Iguales")
+        print(f"{comparar(a,b)}")
+
+    val = {
+        "tb": termino_basico,
+        "sb": sumatoria_basica,
+        "tp": termino_ponderado,
+        "sp": sumatoria_ponderada,
+        "cp": comparar_sumatorias
+    }
+    return val[tipo]
+
+def safeEntero(msg:string):
+    try:
+        val = int(input(msg))
+        if val <= 0:
+            print("Valor negativo o cero. Intente nuevamente")
+            safeEntero(msg)
+        return val
+    except Exception as e:
+        print(f"No es una valor valido. Intente nuevamente. {e}")
+        safeEntero(mgs)
+
+def safeFloat(msg:string):
+    try:
+        val = int(input(msg))
+        if val <= 0:
+            print("Valor negativo o cero. Intente nuevamente")
+            safeFloat(msg)
+        return val
+    except Exception as e:
+        print(f"No es una valor valido. Intente nuevamente. {e}")
+        safeFloat(mgs)
+
+def menu():
+    print("1. Termino basico\n2. Sumatoria basica\n3. Termino ponderado\n4. Sumatoria ponderada \n5. Comparar\n6. Filtrar Superiores\n7. Salir")
+    return safeEntero("Ingrese una opcion: ")
+
+def main():
+    opc = 0
+    while opc !=7:
+        opc = menu()
+        match opc:
+            case 1:
+                val=generador_sumatoria("tb")(safeEntero("Ingrese el valor de i: "))
+                print(val)
+            case 2:
+                val1 = generador_sumatoria("sb")(safeEntero("Ingrese el valor de n: "))
+                print(val1)
+            case 3:
+                val2 = generador_sumatoria("tp")(safeEntero("Ingrese el valor de i: "),safeEntero("Ingrese el valor de n: "))
+                print(val2)
+            case 4:
+                val3 = generador_sumatoria("sp")(safeEntero("Ingrese el valor de i: "),safeEntero("Ingrese el valor de n: "))
+                print(val3)
+            case 5:
+                print(generador_sumatoria("cp")(safeEntero("Ingrese el valor de n: "),safeEntero("Ingrese el valor de p: ")))
+            case 6:
+
+                print("Filtro superiores")
+            case _:
+                print("Opcion incorrecta. Intente nuevamente")
+
+
+
+if __name__ == "__main__":
+    main()
+
+Scala 
+package controlador
+
+import modelo.{Aula, Recurso, Reserva}
+import vista.Menu
+
+import java.io.{BufferedInputStream, BufferedOutputStream, FileInputStream, FileOutputStream, ObjectInputStream, ObjectOutputStream}
+import java.nio.file.{Files, Paths}
+import scala.collection.mutable.ListBuffer
+
+class Ctrl {
+  var vista: Menu = new Menu()
+  var aulas: ListBuffer[Aula] = ListBuffer.empty
+  var recursos: ListBuffer[Recurso] = ListBuffer.empty
+  var reservas: ListBuffer[Reserva] = ListBuffer.empty
+
+  def iniciar(): Unit = {
+    aulas = cargarLista[Aula]("aulas.dat").getOrElse(ListBuffer.empty)
+    recursos = cargarLista[Recurso]("recursos.dat").getOrElse(ListBuffer.empty)
+    reservas = cargarLista[Reserva]("reservas.dat").getOrElse(ListBuffer.empty)
+
+    var opc: Int = 0
+    while (opc != 5) {
+      opc = vista.menuPrincipal()
+      opc match {
+        case 1 => ingresarAula()
+        case 2 => ingresarRecurso()
+        case 3 => ingresarReserva()
+        case 4 => reportes()
+        case 5 => println("Gracias por usar el sistema")
+        case _ => println("opcion incorrecta. Intnte nuevamente")
+
+      }
+    }
+
+  }
+
+  private def reportes(): Any = {
+    if(reservas.isEmpty){
+      println("No hay reservas registradas. Ingrese reservas para continuar")
+      return
+    }
+    if (recursos.isEmpty){
+      println("No hay recursos registrados. Ingrese recursos para continuar")
+      return
+    }
+    println("Total de reservas y horas por aula")
+    reservas.groupBy(_.aulaId).foreach{
+      case(aula,resevaAulas) =>
+        val totalReservas = resevaAulas.size
+        val totalHoras = resevaAulas.map(_.horas).sum
+        println(s"Aula:$aula\n Reservas:$totalReservas\nHoras:$totalHoras")
+    }
+
+    println("Aula con mayor numero de estudiantes atendidos")
+    val resultado = reservas.groupBy(_.aulaId).map{
+      case(aula,res)=>
+        (aula,res.map(_.estudiantes).sum)
+    }.maxBy(_._2)
+    println(s"Aula con mas estudiantes:${resultado._1}\nTotal Estudiantes: ${resultado._2}")
+
+    println("Recursos en mantenimiento agrupados por aula")
+    recursos.filter(_.estado.equalsIgnoreCase("mantenimiento")).groupBy(_.aulaId).foreach{
+      case(aula, lista) =>
+        println(s"Aula: $aula")
+        lista.foreach(r => println(s"\t ${r.tipo}"))
+    }
+
+    println("Docente con mas horas reservadas")
+    val horas = reservas.groupBy(_.docente).map{
+      case (docente, lista) =>
+        (docente, lista.map(_.horas).sum)
+    }. toList.maxBy(_._2)
+    println(s"${horas._1} con un total de ${horas._2} horas reservadas")
+
+    println("Promedio de estudiantes por reserva")
+    val promedio = reservas.map(_.estudiantes).sum.toDouble / reservas.size
+    println(s"Promedio estudiantes por reserva: ${promedio}")
+
+
+  }
+
+  private def ingresarRecurso() = {
+    val recurso = new Recurso(
+      vista.safeCadena("Ingrse el codigo del Recurso: "),
+      vista.safeCadena("Ingrese el tipo del Recurso: "),
+      vista.safeCadena("Ingrese el codigo del aula en donde se encuentra el Recurso: "),
+      vista.safeCadena("Ingrese el estado del recurso: ")
+    )
+    guardarDatos()
+  }
+
+  private def ingresarReserva():Any = {
+    if (aulas.isEmpty) {
+      println("no hay aulas a reservar")
+    }
+    val id: String = vista.safeCadena("Ingrese el id de la Reserva: ")
+    if (!aulas.isEmpty) println(aulas.map(aula => aula.id).toList)
+    val aulaId: String = vista.safeCadena("Ingrese el codigo de aula a Reservar: ")
+    val docente: String = vista.safeCadena("Ingrese el nombre del docente a Reservar: ")
+    val asignatura: String = vista.safeCadena("Nombre de la asignatura: ")
+    val dia: String = vista.safeCadena("Ingrese el dia ede reserva: ")
+    val horas: Int = vista.safeEntero("Ingrese la hora a reservar: ")
+    val capacidadAula: Int = aulas.find(_.id == aulaId).get.capacidad
+    val capacidad: Int = vista.safeEntero("Ingrese la cantidad de estudiantes en la reserva: ")
+    if (capacidad >capacidadAula){
+      println("La cantidad de estudiantes supera la capadidad del aula")
+      return
+    }
+    val reserva = new Reserva(
+      id,
+      aulaId,
+      docente,
+      asignatura,
+      dia,
+      horas,
+      capacidad
+    )
+    reservas.append(reserva)
+    println(reservas.toList)
+    guardarDatos()
+  }
+
+  private def ingresarAula() = {
+    val aula = new Aula(
+      vista.safeCadena("Ingrse el id del Aula: "),
+      vista.safeCadena("Ingrese el nombre del Aula: "),
+      vista.safeEntero("Ingrese la capacidad del Aula: "),
+      vista.safeCadena("Ingrese el bloque del Aula: ")
+    )
+    aulas.append(aula)
+    println(aulas.toList)
+    guardarDatos()
+  }
+
+  private def crearCarpeta():Unit = {
+    if(!Files.exists(Paths.get("datos"))) Files.createDirectories(Paths.get("datos"))
+  }
+
+  private def guardarLista[T](lista: ListBuffer[T], archivo: String): Boolean = {
+    try {
+      crearCarpeta()
+
+      val oos = new ObjectOutputStream(
+        new BufferedOutputStream(
+          new FileOutputStream(Paths.get("datos", archivo).toFile)
+        )
+      )
+
+      try {
+        oos.writeObject(lista)
+      } finally {
+        oos.close()
+      }
+
+      true
+
+    } catch {
+      case _: Exception => false
+    }
+  }
+
+  private def guardarDatos(): Unit = {
+    guardarLista(aulas, "aulas.dat")
+    guardarLista(recursos, "recursos.dat")
+    guardarLista(reservas, "reservas.dat")
+  }
+
+  private def cargarLista[T](archivo: String): Option[ListBuffer[T]] = {
+    if (!Files.exists(Paths.get("datos", archivo)))
+      return None
+    try {
+      val ois = new ObjectInputStream(
+        new BufferedInputStream(
+          new FileInputStream(Paths.get("datos", archivo).toFile)
+        )
+      )
+
+      val obj =
+        try {
+          ois.readObject()
+        } finally {
+          ois.close()
+        }
+
+      obj match {
+        case lista: ListBuffer[_] =>
+          Some(lista.asInstanceOf[ListBuffer[T]])
+        case _ =>
+          None
+      }
+    } catch {
+      case _: Exception =>
+        None
+    }
+  }
+}
